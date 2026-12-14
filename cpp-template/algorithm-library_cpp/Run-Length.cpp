@@ -5,6 +5,8 @@ using namespace std;
   連続する同じ要素を {値, 連続する個数} のペア配列に圧縮する。
   計算量: 時間 O(N) / 空間 O(N)
   使い方:auto v = rle(s);
+ 
+  URL: https://github.com/kanztume/template-kyopuro
 */
 
 template <typename T>
