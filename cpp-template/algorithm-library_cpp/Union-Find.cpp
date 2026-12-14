@@ -2,6 +2,10 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+/*
+
+URL: https://github.com/kanztume/template-kyopuro
+*/
 struct UnionFind {
     vector<long long> parent, siz;
 
