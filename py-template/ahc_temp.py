@@ -1,4 +1,4 @@
-
+#URL:https://github.com/kanztume/template-kyopuro
 import sys
 import time
 import random
