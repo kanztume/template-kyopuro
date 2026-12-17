@@ -2,6 +2,11 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+// 0. 型エイリアス・マクロ
+using ll = long long;
+#define all(x) (x).begin(), (x).end()
+#define rall(x) (x).rbegin(), (x).rend()
+
 // 1. デバッグ出力（採点に影響しない標準エラー出力）
 template <typename... Args>
 void debug(Args&&... args) {
@@ -53,18 +58,18 @@ void solve() {
     // auto visited = make_vec2<bool>(H, W, false);
 
     // [B] 初期解（貪欲法など）
-    long long best_score = -1e18;
+    ll best_score = -1e18;
     // ここに初期解の変数（例: vector<int> best_ans;）を定義
 
     // [C] 山登り法
-    long long loops = 0;
+    ll loops = 0;
     while (!is_time_up()) {
         loops++;
 
         // 1. 今の答えを少し変えてみる
         // int idx = rng() % N;
         // auto new_ans = best_ans;
-        // long long new_score = ...;
+        // ll new_score = ...;
 
         // 2. スコアが良くなったら採用
         // if (new_score > best_score) {
