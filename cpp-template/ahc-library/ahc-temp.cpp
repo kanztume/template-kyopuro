@@ -35,9 +35,15 @@ const vector<tuple<int, int, char>> DIRS = {
     {-1, 0, 'U'}, {1, 0, 'D'}, {0, -1, 'L'}, {0, 1, 'R'}
 };
 
+//二次元配列ショートカット
+//auto [変数名] = make_vec2<型>([縦], [横], [初期値]);
 template <typename T>
-vector<vector<T>> make_vec2(int H, int W, T val = T()) {
-    return vector<vector<T>>(H, vector<T>(W, val));
+inline vector<vector<T>> make_vec2(const size_t H, const size_t W, const T& init) {
+    return vector<vector<T>>(H, vector<T>(W, init));
+}
+template <typename T>
+inline vector<vector<T>> make_vec2(const size_t H, const size_t W) {
+    return vector<vector<T>>(H, vector<T>(W));
 }
 
 bool in_bounds(int r, int c, int H, int W) {
