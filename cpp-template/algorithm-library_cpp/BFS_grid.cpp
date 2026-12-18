@@ -1,38 +1,41 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+// --- 共通ユーティリティ（make_vec2 / in_bounds / DIRS） ---
+
+// 2次元 vector を作成するヘルパー（初期値 init は省略可）
+template <typename T>
+vector<vector<T>> make_vec2(int H, int W, T init = T{}) {
+    return vector<vector<T>>(H, vector<T>(W, init));
+}
+
+// 座標 (r, c) が H×W の盤面内に収まっているか判定
+inline bool in_bounds(int r, int c, int H, int W) {
+    return 0 <= r && r < H && 0 <= c && c < W;
+}
+
+// 上下左右の 4 方向移動（dr, dc, 移動文字）
+struct Dir {
+    int dr;
+    int dc;
+    char ch;
+};
+const Dir DIRS[4] = {
+    {-1,  0, 'U'},
+    { 1,  0, 'D'},
+    { 0, -1, 'L'},
+    { 0,  1, 'R'}
+};
+
 /* グリッド上の幅優先探索 (BFS - Grid / 最短手数・経路・移動文字列の復元付き)
    計算量: O(H * W)
 
    呼び出し方:
-     auto res = grid_bfs_path([グリッド], [始点r], [始点c], [終点r], [終点c], [壁文字]);
+     auto res = grid_bfs_path(grid, sr, sc, gr, gc);
      // res.dist[r][c] に始点から (r, c) までの最短手数が入る（到達不可なら -1）
      if (res.found) {
          // res.path に座標リスト、res.moves に移動文字列が入っている
      }
-
-   使い方:
-     1. 2次元盤面（vector<string>）と始点 (sr, sc)、終点 (gr, gc) を渡す。
-     2. res.dist に始点からの全マスの最短手数が入る（到達不可・壁は -1）。
-     3. res.found が true ならゴール到達可能で、res.path と res.moves に最短経路が入る。
-
-   引数:
-     grid: 盤面 vector<string>
-     sr, sc: 始点の座標（0-indexed: 行, 列）
-     gr, gc: 終点の座標（0-indexed: 行, 列）
-     wall: 通行不可の壁を表す文字（省略時は '#'）
-
-   戻り値:
-     GridBFSResult:
-       - found (bool): ゴールに到達可能かどうか（到達可能なら true）
-       - dist (vector<vector<int>>): 各マスの始点からの最短手数（到達不可・壁は -1）
-       - path (vector<pair<int, int>>): 通ったマスの座標リスト（スタート〜ゴール）
-       - moves (string): 移動文字の文字列（例: "RRDDLU"）
-
-   注意:
-     - 移動は上下左右の 4 方向のみ。
-     - 前提として make_vec2, in_bounds, DIRS が定義されていること。
-     - ゴールに到達できない場合でも dist は計算済みのものを返し、path / moves は空になる。
 
    URL: https://github.com/kanztume/template-kyopuro
 */
@@ -102,3 +105,11 @@ GridBFSResult grid_bfs_path(
 
     return {true, dist, path, moves};
 }
+
+/* グラフ上の幅優先探索 (BFS - 隣接リスト / 最短距離・経路復元付き)
+   計算量: O(V + E)
+
+   呼び出し方:
+     auto res = graph_bfs(G, start, goal);
+     // res.dist[v] に start から v までの最短手数が入る（到達不可なら -1）
+     if (res.found) {
