@@ -1,34 +1,32 @@
-// 汎用焼きなまし法（Simulated Annealing）ライブラリ
-// - State        : 解の型（vector<ll>, string, 独自struct など何でもOK）
-// - init_state   : 初期解
-// - init_score   : 初期解のスコア
-// - eval_func    : State -> ll（スコアを返す関数）
-// - neighbor_func: const State& -> State（少し変えた次の解を返す関数）
-// - start_temp   : 開始温度（スコアの1回の変動幅くらいが目安）
-// - end_temp     : 終了温度（0より少し大きい値）
-// - maximize     : true=最大化問題, false=最小化問題
-//
-// 【呼び出し方・使用例】
-// // 1. スコア計算関数（ラムダ式）
-// auto eval = [&](const vector<ll>& ans) {
-//     return P_total(D, ans, S, C);
-// };
-//
-// // 2. 近傍生成関数（1点変更 or 2点スワップの例）
-// auto neighbor = [&](const vector<ll>& ans) {
-//     vector<ll> nxt = ans;
-//     if (rng() % 2 == 0) {
-//         nxt[rng() % D] = rng() % 26;
-//     } else {
-//         swap(nxt[rng() % D], nxt[rng() % D]);
-//     }
-//     return nxt;
-// };
-//
-// // 3. 実行（最大化なら maximize = true, 最小化なら false）
-// auto [best_score, best_ans] = simulated_annealing(
-//     answer, init_score, eval, neighbor, 2000.0, 10.0, true
-// );
+/* 汎用焼きなまし法（Simulated Annealing）ライブラリ
+   - State        : 解の型（vector<ll>, string, 独自struct など何でもOK）
+   - init_state   : 初期解
+   - init_score   : 初期解のスコア
+   - eval_func    : State -> ll（スコアを返す関数）
+   - neighbor_func: const State& -> State（少し変えた次の解を返す関数）
+   - start_temp   : 開始温度（スコアの1回の変動幅くらいが目安）
+   - end_temp     : 終了温度（0より少し大きい値）
+   - maximize     : true=最大化問題, false=最小化問題
+  
+   【呼び出し方・使用例】
+   // スコア計算
+   auto eval = [&](const vector<ll>& ans) {
+       return // ここにansを受け取ってスコアを返す処理を書く
+   };
+
+   // 近傍生成
+   auto neighbor = [&](const vector<ll>& ans) {
+       vector<ll> nxt = ans;
+       // ここにansを少し変えてnxtに入れる処理を書く
+       return nxt;
+   };
+  
+   // 3. 実行（最大化なら maximize = true, 最小化なら false）
+   auto [best_score, best_ans] = simulated_annealing(
+       answer, init_score, eval, neighbor, 2000.0, 10.0, true
+   );
+
+*/
 template <typename State, typename EvalFunc, typename NeighborFunc>
 pair<ll, State> simulated_annealing(
     State init_state,
