@@ -1,64 +1,104 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-/* グリッド上の幅優先探索 (BFS - Grid) 計算量: O(H * W)
+/* グリッド上の幅優先探索 (BFS - Grid / 最短手数・経路・移動文字列の復元付き)
+   計算量: O(H * W)
+
    呼び出し方:
-     auto dist = bfs_grid([縦H], [横W], [グリッド], [始点行sy], [始点列sx], [壁文字]);
+     auto res = grid_bfs_path([グリッド], [始点r], [始点c], [終点r], [終点c], [壁文字]);
+     // res.dist[r][c] に始点から (r, c) までの最短手数が入る（到達不可なら -1）
+     if (res.found) {
+         // res.path に座標リスト、res.moves に移動文字列が入っている
+     }
 
    使い方:
-     1. 0-indexed のグリッド（vector<string>）と、始点の座標 (sy, sx) を渡す。
-     2. 返り値 dist[y][x] に、始点からの最短移動回数が入る（到達不可のマスは -1）。
-     3. 斜め移動も含む8方向にしたい場合は、dy, dx を8要素に書き換える。
+     1. 2次元盤面（vector<string>）と始点 (sr, sc)、終点 (gr, gc) を渡す。
+     2. res.dist に始点からの全マスの最短手数が入る（到達不可・壁は -1）。
+     3. res.found が true ならゴール到達可能で、res.path と res.moves に最短経路が入る。
 
    引数:
-     H: グリッドの高さ（行数）
-     W: グリッドの幅（列数）
-     grid: 盤面データ vector<string>
-     sy: 始点の行番号（0-indexed）
-     sx: 始点の列番号（0-indexed）
-     wall: 通行できない壁を表す文字（デフォルトは '#'）
+     grid: 盤面 vector<string>
+     sr, sc: 始点の座標（0-indexed: 行, 列）
+     gr, gc: 終点の座標（0-indexed: 行, 列）
+     wall: 通行不可の壁を表す文字（省略時は '#'）
 
    戻り値:
-     vector<vector<int>>: 各マス (y, x) への最短移動回数（到達不可なら -1）
+     GridBFSResult:
+       - found (bool): ゴールに到達可能かどうか（到達可能なら true）
+       - dist (vector<vector<int>>): 各マスの始点からの最短手数（到達不可・壁は -1）
+       - path (vector<pair<int, int>>): 通ったマスの座標リスト（スタート〜ゴール）
+       - moves (string): 移動文字の文字列（例: "RRDDLU"）
 
    注意:
-     - 座標は必ず「0-indexed（0 〜 H-1, 0 〜 W-1）」で渡すこと（1-indexed 入力なら -1 する）。
-     - 複数スタート地点（多始点BFS）の場合は、dist の初期化後に複数の始点を que に push する形へ改変する。
-     - 壁の判定条件が複雑な場合（特定の文字以外通れない等）は、grid[ny][nx] == wall の行を書き換える。
+     - 移動は上下左右の 4 方向のみ。
+     - 前提として make_vec2, in_bounds, DIRS が定義されていること。
+     - ゴールに到達できない場合でも dist は計算済みのものを返し、path / moves は空になる。
 
    URL: https://github.com/kanztume/template-kyopuro
 */
 
-vector<vector<int>> bfs_grid(int H, int W, const vector<string>& grid, int sy, int sx, char wall = '#') {
-    // 4方向（下, 上, 右, 左）の移動ベクトル
-    const int dy[4] = {1, -1, 0, 0};
-    const int dx[4] = {0, 0, 1, -1};
+struct GridBFSResult {
+    bool found;
+    vector<vector<int>> dist;
+    vector<pair<int, int>> path;
+    string moves;
+};
 
-    vector<vector<int>> dist(H, vector<int>(W, -1));
+GridBFSResult grid_bfs_path(
+    const vector<string>& grid,
+    int sr, int sc,
+    int gr, int gc,
+    char wall = '#'
+) {
+    int H = grid.size();
+    int W = grid[0].size();
+
+    auto dist = make_vec2(H, W, -1);
+    auto parent = make_vec2<pair<int, int>>(H, W, {-1, -1});
+    auto move_char = make_vec2<char>(H, W, ' ');
+
     queue<pair<int, int>> que;
-
-    dist[sy][sx] = 0;
-    que.push({sy, sx});
+    dist[sr][sc] = 0;
+    que.push({sr, sc});
 
     while (!que.empty()) {
-        auto [y, x] = que.front();
+        auto [r, c] = que.front();
         que.pop();
 
-        for (int dir = 0; dir < 4; dir++) {
-            int ny = y + dy[dir];
-            int nx = x + dx[dir];
+        for (auto [dr, dc, ch] : DIRS) {
+            int nr = r + dr;
+            int nc = c + dc;
+            if (!in_bounds(nr, nc, H, W)) continue;
+            if (grid[nr][nc] == wall) continue;
+            if (dist[nr][nc] != -1) continue;
 
-            // 1. グリッドの範囲外チェック
-            if (ny < 0 || ny >= H || nx < 0 || nx >= W) continue;
-            // 2. 壁チェック
-            if (grid[ny][nx] == wall) continue;
-            // 3. 訪問済みチェック
-            if (dist[ny][nx] != -1) continue;
-
-            dist[ny][nx] = dist[y][x] + 1;
-            que.push({ny, nx});
+            dist[nr][nc] = dist[r][c] + 1;
+            parent[nr][nc] = {r, c};
+            move_char[nr][nc] = ch;
+            que.push({nr, nc});
         }
     }
 
-    return dist;
+    // ゴールに到達できなかった場合（dist はそのまま返す）
+    if (dist[gr][gc] == -1) {
+        return {false, dist, {}, ""};
+    }
+
+    // ゴールから親をたどって経路を復元
+    vector<pair<int, int>> path;
+    string moves;
+    int r = gr, c = gc;
+    while (!(r == sr && c == sc)) {
+        path.push_back({r, c});
+        moves.push_back(move_char[r][c]);
+        auto [pr, pc] = parent[r][c];
+        r = pr;
+        c = pc;
+    }
+    path.push_back({sr, sc});
+
+    reverse(path.begin(), path.end());
+    reverse(moves.begin(), moves.end());
+
+    return {true, dist, path, moves};
 }
