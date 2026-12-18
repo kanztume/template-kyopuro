@@ -1,33 +1,31 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-/* グラフ上の幅優先探索 (BFS - Graph) 計算量: O(V + E)
+/* グラフ上の幅優先探索 (BFS - 隣接リスト / 最短距離・経路復元付き)
+   計算量: O(V + E)
+
    呼び出し方:
-     auto [dist, parent] = bfs_graph([頂点数], [隣接リスト], [始点]);
+     auto res = graph_bfs(G, start, goal);
+     // res.dist[v] に start から v までの最短手数が入る（到達不可なら -1）
+     if (res.found) {
+         // res.path に start から goal までの頂点リストが入っている
+     }
 
-   使い方:
-     1. 1-indexed ならサイズ N+1、0-indexed ならサイズ N の隣接リスト G を渡す。
-     2. 未訪問の頂点は dist[i] == -1 になっている。
-     3. 経路復元（直前にいた頂点）が不要な場合は dist だけ使えばよい。
-
-   引数:
-     N: グラフの頂点数（1-indexed の場合は N + 1 を渡す）
-     G: 隣接リスト vector<vector<int>>
-     start: 探索を開始する始点
-
-   戻り値:
-     pair<vector<int>, vector<int>>:
-       - first (dist): 始点からの最短移動回数（到達不可なら -1）
-       - second (parent): 最短経路で直前にいた頂点（始点や到達不可なら -1）
-
-   注意:
-     - 辺の重みがすべて 1（または重みなし）のグラフでのみ最短経路が求まる。
-     - 1-indexed の頂点番号（1 〜 N）を使う場合は、引数 N に「N + 1」を渡すこと！
-   
    URL: https://github.com/kanztume/template-kyopuro
 */
 
-pair<vector<int>, vector<int>> bfs_graph(int N, const vector<vector<int>>& G, int start) {
+struct GraphBFSResult {
+    bool found;
+    vector<int> dist;
+    vector<int> path;
+};
+
+GraphBFSResult graph_bfs(
+    const vector<vector<int>>& G,
+    int start,
+    int goal
+) {
+    int N = G.size();
     vector<int> dist(N, -1);
     vector<int> parent(N, -1);
     queue<int> que;
@@ -36,16 +34,26 @@ pair<vector<int>, vector<int>> bfs_graph(int N, const vector<vector<int>>& G, in
     que.push(start);
 
     while (!que.empty()) {
-        int cur = que.front();
+        int u = que.front();
         que.pop();
 
-        for (int nxt : G[cur]) {
-            if (dist[nxt] != -1) continue; // 訪問済みならスキップ
-            dist[nxt] = dist[cur] + 1;
-            parent[nxt] = cur;             // cur から nxt へ来たことを記録
-            que.push(nxt);
+        for (int v : G[u]) {
+            if (dist[v] != -1) continue;
+            dist[v] = dist[u] + 1;
+            parent[v] = u;
+            que.push(v);
         }
     }
 
-    return {dist, parent};
+    if (dist[goal] == -1) {
+        return {false, dist, {}};
+    }
+
+    vector<int> path;
+    for (int v = goal; v != -1; v = parent[v]) {
+        path.push_back(v);
+    }
+    reverse(path.begin(), path.end());
+
+    return {true, dist, path};
 }
