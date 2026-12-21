@@ -2,8 +2,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-/**
- * AHC用 汎用ビームサーチ（時間制限・重複除去・経路復元対応）
+/* AHC用 汎用ビームサーチ（時間制限・重複除去・経路復元対応）
  *
  * テンプレート引数:
  *   State: 盤面や座標などをまとめた構造体など
@@ -14,6 +13,41 @@ using namespace std;
  *
  * 戻り値:
  *   tuple<Score, State, vector<Action>> (best_score, best_state, best_actions)
+ * 使い方:
+     // ① 問題に合わせて「状態」を定義する
+    struct State {
+        ll score = 0;        // 評価スコア（必須：ライブラリ内で .score を参照する）
+        vector<int> ans;     // これまでの行動履歴
+        // ここに「今の位置」「last配列」「訪問済みフラグ」などを自由に追加する
+    };
+
+    // solve関数の中に書く
+        // 初期状態を作る
+        State init_state;
+        init_state.score = 0;
+        // init_state.last.assign(26, 0); など
+    
+        // 1ターン進める処理（expand）を書く
+        auto expand = [&](const State& cur, int turn) {
+            vector<State> children;
+    
+            for (int action = 0; action < ACTION_COUNT; action++) {
+                State nxt = cur;
+                // ここに action を選んだときの
+                // 1. スコアの更新 (nxt.score += ...)
+                // 2. 状態の更新 (last や位置の更新)
+                // 3. 履歴の追加 (nxt.ans.push_back(action))
+                // を書く
+                children.push_back(std::move(nxt));
+            }
+    
+            return children;
+        };
+    
+        // ビームサーチを実行
+        int MAX_TURN = D;        // ターン数
+        int BEAM_WIDTH = 50;     // ビーム幅（まず 1 → 10 → 50 と変えて試すと面白い）
+        State best = beam_search(init_state, MAX_TURN, BEAM_WIDTH, expand, true);
  */
 template <typename State, typename Action, typename Score = long long, typename GetNext, typename GetHash = std::nullptr_t>
 tuple<Score, State, vector<Action>> beam_search(
