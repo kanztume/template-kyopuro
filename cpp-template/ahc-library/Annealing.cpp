@@ -1,104 +1,79 @@
-/* 汎用ビームサーチ（Beam Search）ライブラリ
-- State       : 状態の型（score, 盤面, 履歴 ans などを持たせる）
-- init_state  : 初期状態（turn = 0 の状態）
-- max_turn    : 最大ターン数
-- beam_width  : ビーム幅（残す候補の数）
-- expand_func : (const State& cur, int turn) -> vector<State>
-                cur から 1ターン進めた「次の候補すべて」を返す関数
-- maximize    : true=最大化問題, false=最小化問題
-<使い方> 
-//問題に合わせて構造体を定義する
-struct State {
-    ll score = 0;        // 評価スコア（必須：ライブラリ内で .score を参照する）
-    vector<int> ans;     // これまでの行動履歴
-    // ここに「今の位置」「last配列」「訪問済みフラグ」などを自由に追加する
-};
+/* 汎用焼きなまし法（Simulated Annealing）ライブラリ
+   - State        : 解の型（vector<ll>, string, 独自struct など何でもOK）
+   - init_state   : 初期解
+   - init_score   : 初期解のスコア
+   - eval_func    : State -> ll（スコアを返す関数）
+   - neighbor_func: const State& -> State（少し変えた次の解を返す関数）
+   - start_temp   : 開始温度（スコアの1回の変動幅くらいが目安）
+   - end_temp     : 終了温度（0より少し大きい値）
+   - maximize     : true=最大化問題, false=最小化問題
+  
+   【呼び出し方・使用例】
+   // スコア計算
+   auto eval = [&](const vector<ll>& ans) {
+       return // ここにansを受け取ってスコアを返す処理を書く
+   };
 
-void solve() {
-    // [A] 入力受け取り
-    // ...
+   // 近傍生成
+   auto neighbor = [&](const vector<ll>& ans) {
+       vector<ll> nxt = ans;
+       // ここにansを少し変えてnxtに入れる処理を書く
+       return nxt;
+   };
+  
+   // 3. 実行（最大化なら maximize = true, 最小化なら false）
+   auto [best_score, best_ans] = simulated_annealing(
+       answer, init_score, eval, neighbor, 2000.0, 10.0, true
+   );
 
-    // [B] 初期状態を作る
-    State init_state;
-    init_state.score = 0;
-    // init_state.last.assign(26, 0); など
-
-    // [C] 1ターン進める処理（expand）を書く
-    auto expand = [&](const State& cur, int turn) {
-        vector<State> children;
-
-        for (int action = 0; action < ACTION_COUNT; action++) {
-            State nxt = cur;
-            // ここに action を選んだときの
-            // 1. スコアの更新 (nxt.score += ...)
-            // 2. 状態の更新 (last や位置の更新)
-            // 3. 履歴の追加 (nxt.ans.push_back(action))
-            // を書く
-            children.push_back(std::move(nxt));
-        }
-
-        return children;
-    };
-
-    // [D] ビームサーチを実行
-    int MAX_TURN = D;        // ターン数
-    int BEAM_WIDTH = 50;     // ビーム幅
-    State best = beam_search(init_state, MAX_TURN, BEAM_WIDTH, expand, true);
-
-    // [E] 答えの出力
-    for (int a : best.ans) {
-        cout << a << "\n";
-    }
-}
 */
-template <typename State, typename ExpandFunc>
-State beam_search(
-    const State& init_state,
-    int max_turn,
-    int beam_width,
-    ExpandFunc expand_func,
+template <typename State, typename EvalFunc, typename NeighborFunc>
+pair<ll, State> simulated_annealing(
+    State init_state,
+    ll init_score,
+    EvalFunc eval_func,
+    NeighborFunc neighbor_func,
+    double start_temp = 2000.0,
+    double end_temp = 10.0,
     bool maximize = true
 ) {
-    // 今のターンの候補
-    vector<State> beam = {init_state};
+    State cur_state = init_state;
+    ll cur_score = init_score;
 
-    // スコアの比較ルール（大きい順 or 小さい順）
-    auto comp = [&](const State& a, const State& b) {
-        return maximize ? (a.score > b.score) : (a.score < b.score);
-    };
+    State best_state = cur_state;
+    ll best_score = cur_score;
 
-    for (int turn = 0; turn < max_turn; turn++) {
-        vector<State> next_beam;
+    ll loops = 0;
+    while (!is_time_up()) {
+        loops++;
 
-        for (const auto& cur : beam) {
-            // cur から行ける次の手をすべて展開して追加
-            auto children = expand_func(cur, turn);
-            for (auto& nxt : children) {
-                next_beam.push_back(std::move(nxt));
+        double progress = elapsed() / TIME_LIMIT;
+        double temp = start_temp + (end_temp - start_temp) * progress;
+
+        State next_state = neighbor_func(cur_state);
+        ll next_score = eval_func(next_state);
+
+        // 最大化なら (next - cur)、最小化なら (cur - next)
+        double diff = maximize ? (double)(next_score - cur_score)
+                               : (double)(cur_score - next_score);
+
+        double prob = (diff >= 0.0) ? 1.0 : exp(diff / temp);
+        double r = (double)rng() / rng.max();
+
+        if (prob > r) {
+            cur_score = next_score;
+            cur_state = std::move(next_state);
+
+            bool is_best = maximize ? (cur_score > best_score) : (cur_score < best_score);
+            if (is_best) {
+                best_score = cur_score;
+                best_state = cur_state;
             }
         }
-
-        if (next_beam.empty()) break;
-
-        // 上位 beam_width 個だけ残す（全部ソートするより nth_element の方が高速）
-        if ((int)next_beam.size() > beam_width) {
-            nth_element(
-                next_beam.begin(),
-                next_beam.begin() + beam_width,
-                next_beam.end(),
-                comp
-            );
-            next_beam.resize(beam_width);
-        }
-
-        // 上位 beam_width 個をスコア順に並べて次のターンへ
-        sort(next_beam.begin(), next_beam.end(), comp);
-        beam = std::move(next_beam);
-
-        // 制限時間が近づいたら打ち切り（任意）
-        if (is_time_up()) break;
     }
 
-    // 最後に一番良かった状態を返す
-    return beam[0];
+    cerr << fixed << setprecision(2);
+    debug("SA ループ回数:", loops, "経過時間:", elapsed(), "s, スコア:", best_score);
+
+    return {best_score, best_state};
 }
