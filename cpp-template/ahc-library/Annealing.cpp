@@ -1,4 +1,6 @@
 /* 汎用焼きなまし法（Simulated Annealing）ライブラリ
+   URL: https://github.com/kanztume/template-kyopuro
+   
    - State        : 解の型（vector<ll>, string, 独自struct など何でもOK）
    - init_state   : 初期解
    - init_score   : 初期解のスコア
