@@ -1,4 +1,6 @@
 /* 汎用ビームサーチ（Beam Search）ライブラリ
+URL: https://github.com/kanztume/template-kyopuro
+
 - State       : 状態の型（score, 盤面, 履歴 ans などを持たせる）
 - init_state  : 初期状態（turn = 0 の状態）
 - max_turn    : 最大ターン数（例: イントロコンなら D）
